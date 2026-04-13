@@ -1,0 +1,143 @@
+
+# 🎨 EVOLVESMARTER.IO — VIBE CODE PROMPT FOR AI STUDIO / V0 / LOVABLE
+# Copy this entire prompt into your AI Studio, v0.dev, or Lovable
+
+---
+
+Build a stunning, premium, dark-mode-first landing page for EvolveSmarter.io — 
+a cutting-edge AI agency and app ecosystem. The site should feel like a cross 
+between Apple's design language and a futuristic tech startup. Think: clean, 
+bold, cinematic, with subtle animations that feel alive.
+
+## BRAND IDENTITY
+- Name: Evolve Smarter
+- Tagline: "The Future of Business is AI. We Build It."
+- Colors: Deep black (#0A0A0A) background, electric blue (#0066FF) accent, 
+  gold (#FFD700) highlight, white text
+- Font: Inter or Geist for UI, Bebas Neue or Clash Display for headlines
+- Vibe: Premium, futuristic, confident, clean — NOT corporate boring
+
+## HERO SECTION
+- Full viewport height
+- Animated particle background or flowing gradient mesh (deep blue/purple/black)
+- Higgsfield-style cinematic video loop in background (looping abstract AI animation)
+- Large bold headline: "The Future of Business is AI. We Build It."
+- Subheadline: "AI Agents. Smart Apps. Automated Revenue. All in one ecosystem."
+- Two CTA buttons: "Explore Our Apps" (blue) | "Work With Us" (outlined)
+- Floating animated cards showing live stats: "10 Apps Launching", "$10K MRR Goal", "3 Directories Live"
+- Subtle scroll indicator arrow
+
+## NAVIGATION
+- Sticky glass-morphism navbar (blur + transparency)
+- Logo: "Evolve Smarter" with small lightning bolt icon
+- Nav links: Apps | Directories | Agency | Mission Control | Contact
+- Right side: "Get Started" CTA button in electric blue
+
+## APPS SECTION
+- Section title: "🚀 Our App Ecosystem"
+- Subtitle: "10 AI-powered micro apps solving real problems for real people"
+- Masonry or bento-grid card layout
+- Each card shows:
+  - App icon/emoji
+  - App name and tagline  
+  - "Live" or "Coming Soon" badge
+  - Link to app URL
+  - Hover animation: card lifts, glows blue
+- Apps to include:
+  1. FlowAI — AI Multitask Assistant | flowai.app
+  2. BrainVault — Knowledge Base Organizer | brainvault.app
+  3. FocusGuard — Mindful Browsing | focusguard.app
+  4. ReflectAI — Daily Journal | reflectai.app
+  5. QueueIQ — Content Manager | queueiq.app
+  6. WorkspaceAI — Workspace Organizer | workspaceai.app
+  7. ContractAI — Smart Contracts | contractai.app
+  8. FitAI — AI Fitness Coach | fitai.coach
+  9. SnapExpense — Receipt Scanner | snapexpense.app
+  10. PriceLocal — Service Comparison | pricelocal.ai
+
+## DIRECTORIES SECTION
+- Section title: "📍 Community Directories"
+- Subtitle: "Connecting local communities with trusted resources"
+- Two large feature cards side by side:
+
+  Card 1 — Recovery Roots
+  - URL: recoveryroots.community
+  - Description: "The premier directory connecting people in recovery with 
+    trusted local treatment centers, sober living, and support services."
+  - CTA: "Visit Directory"
+  - Accent: warm green
+
+  Card 2 — VC Shine Initiative  
+  - URL: vcshine.org
+  - Description: "Ventura County's go-to directory for local businesses, 
+    services, and community resources."
+  - CTA: "Visit Directory"
+  - Accent: electric blue
+
+## AGENCY SECTION
+- Section title: "⚡ Evolve Agency"
+- Subtitle: "We build AI-powered systems that generate revenue on autopilot"
+- Three feature columns:
+  1. AI Voice & Chat Agents — "24/7 AI agents that qualify leads and book appointments"
+  2. Smart Websites — "AI websites that practically sell themselves to local businesses"
+  3. Automation & Workflows — "End-to-end GHL automation that replaces entire teams"
+- Large CTA: "Book a Free Strategy Call"
+- Background: subtle grid pattern with glowing nodes
+
+## MISSION CONTROL SECTION
+- Section title: "🎯 Mission Control"
+- Subtitle: "Real-time dashboard for tracking revenue, apps, and business growth"
+- Animated dashboard mockup showing:
+  - Revenue counter (animating up to $10K MRR)
+  - Apps status grid
+  - Directory analytics
+  - Agency pipeline
+- CTA: "Access Mission Control" → missioncontrol.evolvesmarter.io
+- Background: dark with neon green accents (like a terminal/NASA vibe)
+
+## HIGGSFIELD AI VIDEO SHOWCASE
+- Section title: "🎬 AI-Powered Content"
+- Subtitle: "Viral reels and cinematic content created by AI, not humans"
+- Full-width video section with autoplay muted loop
+- Overlay text: "Powered by Higgsfield Seedance 2.0"
+- CTA: "See Our Content"
+- Background: cinema black with film grain overlay
+
+## SOCIAL PROOF / STATS BAR
+- Animated number counters:
+  - "10+ AI Apps Built"
+  - "3 Live Directories"
+  - "100% AI-Generated Content"
+  - "$10K MRR Target"
+- Scrolling ticker of client/niche logos
+
+## FOOTER
+- Dark background
+- Logo + tagline
+- Links: Apps | Directories | Agency | Privacy | Terms
+- Social icons: Instagram | TikTok | LinkedIn | Twitter
+- Bottom: "© 2026 Evolve Smarter. Built with AI. 🤖"
+
+## ANIMATIONS & EFFECTS
+- GSAP or Framer Motion for scroll-triggered animations
+- Particles.js or Three.js for hero particle background
+- Counter animations for stats
+- Card hover: translateY(-8px) + box-shadow blue glow
+- Smooth section transitions with fade-up
+- Navbar: blur increases on scroll
+- Hero video: subtle zoom/pan Ken Burns effect
+
+## TECH STACK
+- Next.js 14 + TypeScript
+- Tailwind CSS
+- Framer Motion for animations
+- shadcn/ui components
+- Deployed on Vercel
+
+## IMPORTANT NOTES
+- Mobile-first responsive design
+- Performance optimized (lazy load images/video)
+- SEO meta tags for all sections
+- Dark mode only — no light mode toggle needed
+- All app cards link to their respective domains
+- Make it look so good it stops people mid-scroll

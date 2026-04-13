@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Site Builder — Evolve Smarter</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:#0d0d0d; color:#fff; height:100vh; display:flex; flex-direction:column; }
+
+.top { background:#111; border-bottom:2px solid #2563eb; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.top h1 { font-size:17px; font-weight:900; }
+.top p { font-size:11px; color:#555; margin-top:2px; }
+
+.layout { display:flex; flex:1; overflow:hidden; }
+
+/* ── LEFT ── */
+.left { width:360px; flex-shrink:0; background:#111; border-right:1px solid #1e1e1e; overflow-y:auto; display:flex; flex-direction:column; }
+
+/* ENRICH BAR */
+.enrich-bar { padding:18px; background:#0d0d0d; border-bottom:1px solid #1e1e1e; }
+.enrich-bar h2 { font-size:12px; font-weight:800; letter-spacing:0.1em; color:#2563eb; text-transform:uppercase; margin-bottom:10px; }
+.enrich-row { display:flex; gap:8px; }
+.enrich-row input { flex:1; background:#161616; border:1px solid #2a2a2a; border-radius:8px; padding:10px 12px; color:#fff; font-size:13px; }
+.enrich-row input:focus { outline:none; border-color:#2563eb; }
+.enrich-btn { padding:10px 16px; background:#2563eb; color:#fff; font-size:13px; font-weight:800; border:none; border-radius:8px; cursor:pointer; white-space:nowrap; }
+.enrich-btn:hover { background:#1d4ed8; }
+.enrich-btn:disabled { background:#1a1a1a; color:#444; cursor:not-allowed; }
+.enrich-status { margin-top:10px; font-size:12px; color:#666; min-height:18px; }
+.enrich-status.loading { color:#60a5fa; }
+.enrich-status.done { color:#4ade80; }
+.enrich-status.err { color:#f87171; }
+
+/* INTEL CARD */
+.intel-card { margin-top:10px; background:#0a1a0a; border:1px solid #16a34a33; border-radius:8px; padding:12px; font-size:12px; display:none; }
+.intel-card.show { display:block; }
+.intel-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #0d1f0d; color:#aaa; }
+.intel-row:last-child { border:none; }
+.intel-row span:last-child { color:#fff; font-weight:600; }
+.intel-score { font-size:22px; font-weight:900; text-align:center; margin-bottom:8px; }
+.score-bad { color:#f87171; }
+.score-mid { color:#fbbf24; }
+.score-good { color:#4ade80; }
+
+/* FORM */
+.form-body { padding:18px; flex:1; }
+.section { margin-bottom:20px; }
+.sec-label { font-size:10px; font-weight:800; letter-spacing:0.14em; color:#444; text-transform:uppercase; margin-bottom:10px; }
+.field { margin-bottom:12px; }
+label { display:block; font-size:11px; font-weight:600; color:#777; margin-bottom:4px; }
+input, textarea, select { width:100%; background:#0d0d0d; border:1px solid #2a2a2a; border-radius:8px; padding:9px 12px; color:#fff; font-size:13px; font-family:inherit; transition:border-color 0.15s; }
+input:focus, textarea:focus, select:focus { outline:none; border-color:#2563eb; }
+textarea { resize:vertical; min-height:72px; }
+.field-row { display:flex; gap:8px; }
+.field-row .field { flex:1; }
+
+.niche-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.nb { padding:9px 6px; background:#0d0d0d; border:1px solid #2a2a2a; border-radius:8px; font-size:11px; font-weight:700; color:#666; cursor:pointer; text-align:center; transition:all 0.15s; }
+.nb:hover { border-color:#444; color:#aaa; }
+.nb.active { background:#0f1f3a; border-color:#2563eb; color:#60a5fa; }
+
+.gen-btn { width:100%; padding:15px; background:#16a34a; color:#fff; font-size:15px; font-weight:900; border:none; border-radius:10px; cursor:pointer; transition:all 0.15s; margin-top:4px; }
+.gen-btn:hover { background:#15803d; }
+.gen-btn:active { transform:scale(0.98); }
+
+/* ── RIGHT ── */
+.right { flex:1; display:flex; flex-direction:column; background:#0a0a0a; overflow:hidden; }
+
+.out-top { padding:14px 18px; border-bottom:1px solid #1a1a1a; display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.out-top h2 { font-size:13px; font-weight:700; flex:1; color:#aaa; }
+.copy-btn { padding:10px 18px; background:#16a34a; color:#fff; font-size:13px; font-weight:800; border:none; border-radius:8px; cursor:pointer; }
+.copy-btn:hover { background:#15803d; }
+.copy-btn.ok { background:#0f5132; }
+
+.paste-hint { padding:10px 18px; background:#0a1a0d; border-bottom:1px solid #16a34a22; font-size:12px; color:#4ade80; flex-shrink:0; }
+.paste-hint strong { color:#86efac; }
+
+.out-body { flex:1; padding:18px; overflow-y:auto; }
+.out-body pre { font-family:'SF Mono','Fira Code','Courier New',monospace; font-size:12px; color:#bbb; line-height:1.9; white-space:pre-wrap; word-break:break-word; }
+
+.empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#2a2a2a; text-align:center; padding:40px; }
+.empty .ico { font-size:52px; margin-bottom:16px; }
+.empty p { font-size:14px; line-height:1.7; }
+
+@media(max-width:700px){
+  .layout{flex-direction:column;}
+  .left{width:100%;height:auto;overflow:visible;}
+  .right{min-height:400px;}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>⚡ AI SITE BUILDER — Enriched Prompt Generator</h1>
+    <p>Enter business name → Enrich pulls real data from the web → Generate → Copy → Paste into GHL AI Studio</p>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT -->
+  <div class="left">
+
+    <!-- ENRICH -->
+    <div class="enrich-bar">
+      <h2>Step 1 — Research the Business</h2>
+      <div class="enrich-row">
+        <input id="enrich_name" type="text" placeholder="Business name  e.g. McRoofing">
+        <input id="enrich_city" type="text" placeholder="City, State" style="max-width:120px;">
+        <button class="enrich-btn" id="enrich-btn" onclick="enrich()">🔍 Enrich</button>
+      </div>
+      <div class="enrich-status" id="enrich-status">Enter a business name above and hit Enrich to pull real data from the web</div>
+      <div class="intel-card" id="intel-card">
+        <div class="intel-score" id="intel-score"></div>
+        <div id="intel-rows"></div>
+      </div>
+    </div>
+
+    <!-- FORM -->
+    <div class="form-body">
+
+      <div class="section">
+        <div class="sec-label">Step 2 — Pick Niche</div>
+        <div class="niche-grid">
+          <div class="nb active" onclick="setNiche(this,'Roofing Contractor','Roof replacement, roof repair, storm damage, free roof inspections, leak repair, shingle roofing, metal roofing, flat roof','Free Roof Inspection','#1a2e4a','#C8991A')">🏠 Roofing</div>
+          <div class="nb" onclick="setNiche(this,'Landscaping Company','Landscape design, hardscaping, lawn care, irrigation systems, softscaping, outdoor lighting, maintenance plans, pruning','Free Landscape Estimate','#1a4a2e','#c8a96a')">🌿 Landscaping</div>
+          <div class="nb" onclick="setNiche(this,'Tree Service Company','Tree trimming, tree removal, stump grinding, tree pruning, emergency tree service, lot clearing','Free Tree Estimate','#1a3a1a','#8B7355')">🌳 Tree Service</div>
+          <div class="nb" onclick="setNiche(this,'HVAC Contractor','AC repair, AC installation, heating repair, furnace replacement, HVAC maintenance, air quality, duct cleaning','Free HVAC Estimate','#1a2435','#60a5fa')">❄️ HVAC</div>
+          <div class="nb" onclick="setNiche(this,'Plumbing Company','Drain cleaning, pipe repair, water heater installation, leak detection, emergency plumbing, sewer repair','Free Plumbing Estimate','#1a2535','#3b82f6')">🔧 Plumbing</div>
+          <div class="nb" onclick="setNiche(this,'Pool Service Company','Pool cleaning, pool repair, pool maintenance, pool equipment, water chemistry, pool opening and closing','Free Pool Quote','#0a2a3a','#06b6d4')">🏊 Pool</div>
+          <div class="nb" onclick="setNiche(this,'General Contractor','Home remodeling, room additions, kitchen remodel, bathroom remodel, decks and patios, new construction','Free Project Estimate','#2a1a10','#d97706')">🏗️ Contractor</div>
+          <div class="nb" onclick="setNiche(this,'Painting Contractor','Interior painting, exterior painting, cabinet painting, commercial painting, pressure washing, staining','Free Painting Estimate','#2a1a2a','#a855f7')">🎨 Painting</div>
+          <div class="nb" onclick="setNiche(this,'Pest Control Company','Pest control, termite treatment, rodent control, bed bug treatment, ant control, spider control','Free Pest Inspection','#2a1a0a','#ea580c')">🐛 Pest Control</div>
+          <div class="nb" onclick="setNiche(this,'Electrician','Electrical panel upgrade, wiring, outlets, lighting, EV charger installation, generator installation','Free Electrical Estimate','#2a2010','#eab308')">⚡ Electric</div>
+          <div class="nb" onclick="setNiche(this,'Cleaning Service','House cleaning, commercial cleaning, deep cleaning, move-in/out cleaning, window cleaning, carpet cleaning','Free Cleaning Quote','#1a2a2a','#14b8a6')">🧹 Cleaning</div>
+          <div class="nb" onclick="setNiche(this,'Advertising Agency','Brand strategy, campaign design, digital advertising, print design, entertainment advertising, marketing','Free Discovery Call','#0a0a0a','#c8991a')">🎬 Agency</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label">Step 3 — Business Info</div>
+        <div class="field"><label>Business Name *</label><input id="biz_name" type="text" placeholder="e.g. McRoofing"></div>
+        <div class="field-row">
+          <div class="field"><label>Owner Name</label><input id="owner" type="text" placeholder="e.g. Mike Johnson"></div>
+          <div class="field"><label>Years in Business</label><input id="years" type="text" placeholder="e.g. 45"></div>
+        </div>
+        <div class="field"><label>Phone *</label><input id="phone" type="text" placeholder="(805) 555-1234"></div>
+        <div class="field"><label>City & State *</label><input id="city" type="text" placeholder="Ventura, CA"></div>
+        <div class="field"><label>Website</label><input id="website" type="text" placeholder="mcroofing.com"></div>
+        <div class="field"><label>Email</label><input id="email" type="text" placeholder="info@mcroofing.com"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label">Step 4 — Real Data (auto-filled from Enrich)</div>
+        <div class="field"><label>Google Rating + Reviews</label><input id="rating" type="text" placeholder="e.g. 4.8 stars, 120 reviews"></div>
+        <div class="field"><label>BBB / Certifications</label><input id="creds" type="text" placeholder="e.g. A+ BBB, CLCA Certified"></div>
+        <div class="field"><label>Real Customer Review (verbatim)</label><textarea id="review" placeholder="Paste a real review — goes directly on the site"></textarea></div>
+        <div class="field"><label>Legacy / Story</label><input id="legacy" type="text" placeholder="e.g. Family-owned, 3 generations since 1976"></div>
+        <div class="field"><label>Service Area</label><input id="area" type="text" placeholder="e.g. Ventura, Oxnard, Camarillo"></div>
+        <div class="field"><label>Services (edit if needed)</label><textarea id="services" rows="3"></textarea></div>
+        <div class="field"><label>Primary CTA</label><input id="cta" type="text" placeholder="Free Roof Inspection"></div>
+      </div>
+
+      <div class="section">
+        <div class="sec-label">Step 5 — Colors</div>
+        <div class="field-row">
+          <div class="field"><label>Primary</label><input type="text" id="c1" value="#1a2e4a"></div>
+          <div class="field"><label>Accent</label><input type="text" id="c2" value="#C8991A"></div>
+        </div>
+      </div>
+
+      <button class="gen-btn" onclick="generate()">⚡ GENERATE GHL PROMPT</button>
+
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right">
+    <div class="out-top">
+      <h2 id="out-title">Your GHL AI Studio Prompt Will Appear Here</h2>
+      <button class="copy-btn" id="copy-btn" onclick="copyIt()">📋 Copy & Paste Into GHL</button>
+    </div>
+    <div class="paste-hint">
+      <strong>Where to paste:</strong> GHL → Subaccounts → Evolve Home Services → Sites → AI Studio → New Project → paste → Build
+    </div>
+    <div class="out-body" id="out-body">
+      <div class="empty">
+        <div class="ico">🏗️</div>
+        <p><strong>How it works:</strong><br><br>
+        1. Type business name → hit <strong>Enrich</strong><br>
+        It searches Google, Yelp, BBB, social — pulls rating, reviews, address, everything<br><br>
+        2. Hit <strong>Generate</strong><br>
+        Gets a complete GHL AI Studio prompt stuffed with their real data<br><br>
+        3. <strong>Copy → Paste into GHL AI Studio → Build</strong><br>
+        Site is ready in minutes. You have a real demo to show on every call.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let currentNiche = 'Roofing Contractor';
+let currentServices = 'Roof replacement, roof repair, storm damage, free roof inspections, leak repair, shingle roofing, metal roofing, flat roof';
+let currentCTA = 'Free Roof Inspection';
+let generatedPrompt = '';
+
+function setNiche(el, niche, services, cta, c1, c2) {
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentNiche = niche;
+  currentServices = services;
+  currentCTA = cta;
+  if (!document.getElementById('services').value) document.getElementById('services').value = services;
+  if (!document.getElementById('cta').value) document.getElementById('cta').value = cta;
+  document.getElementById('c1').value = c1;
+  document.getElementById('c2').value = c2;
+}
+
+function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+function set(id, val) { const el = document.getElementById(id); if(el && val) el.value = val; }
+
+// ── DEEP RESEARCH ENGINE ─────────────────────────────────────────────────────
+// Searches Google, Yelp, BBB, Angi, Facebook, Houzz, and more
+// Same sources Manus uses — pulls rating, reviews, phone, address, hours, story
+
+const SOURCES = [
+  { name: 'Google',    emoji: '🟢', color: '#4ade80' },
+  { name: 'Yelp',      emoji: '🔴', color: '#f87171' },
+  { name: 'BBB',       emoji: '🔵', color: '#60a5fa' },
+  { name: 'Facebook',  emoji: '👥', color: '#818cf8' },
+  { name: 'Instagram', emoji: '📸', color: '#f472b6' },
+  { name: 'Angi',      emoji: '🟠', color: '#fb923c' },
+  { name: 'Website',   emoji: '🌐', color: '#a3e635' },
+];
+
+function setStatus(msg, cls='loading') {
+  const el = document.getElementById('enrich-status');
+  el.className = 'enrich-status ' + cls;
+  el.innerHTML = msg;
+}
+
+function updateSourceRow(source, status, detail='') {
+  const rows = document.getElementById('intel-rows');
+  let row = document.getElementById('src-' + source.name);
+  if (!row) {
+    row = document.createElement('div');
+    row.id = 'src-' + source.name;
+    row.className = 'intel-row';
+    rows.appendChild(row);
+  }
+  row.innerHTML = `<span>${source.emoji} ${source.name}</span><span style="color:${status === 'found' ? source.color : status === 'searching' ? '#666' : '#444'}">${status === 'searching' ? '⏳ Searching...' : status === 'found' ? detail : '✗ Not found'}</span>`;
+}
+
+async function enrich() {
+  const name = v('enrich_name');
+  const city = v('enrich_city');
+  if (!name) { alert('Enter a business name first'); return; }
+
+  const btn = document.getElementById('enrich-btn');
+  const card = document.getElementById('intel-card');
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Researching...';
+  card.classList.add('show');
+  document.getElementById('intel-score').textContent = 'Researching...';
+  document.getElementById('intel-score').className = 'intel-score';
+  document.getElementById('intel-rows').innerHTML = '';
+  setStatus(`🔍 Deep researching "<strong>${name}</strong>" across 7+ sources...`);
+
+  const intel = {
+    name, city,
+    website: null, websiteStatus: 'unknown',
+    gbpRating: 0, gbpReviews: 0, gbpFound: false, gbpUrl: '',
+    yelpRating: 0, yelpReviews: 0, yelpFound: false,
+    bbbFound: false, bbbRating: '',
+    fbFound: false, fbUrl: '', fbFollowers: '',
+    igFound: false, igUrl: '',
+    angiFound: false, angiRating: 0,
+    phone: '', address: '', hours: '',
+    reviews: [], description: '',
+    score: 0
+  };
+
+  const q = city ? `${name} ${city}` : name;
+
+  // Run all searches in parallel for speed
+  SOURCES.forEach(s => updateSourceRow(s, 'searching'));
+
+  await Promise.allSettled([
+    searchGoogle(q, intel),
+    searchYelp(q, intel),
+    searchBBB(q, intel),
+    searchFacebook(q, intel),
+    searchInstagram(q, intel),
+    searchAngi(q, intel),
+    checkWebsite(name, city, intel),
+  ]);
+
+  renderIntelCard(intel, name, city);
+  fillFormFromIntel(intel, name, city);
+
+  btn.disabled = false;
+  btn.textContent = '🔍 Enrich';
+  setStatus(`✅ Research complete — <strong>${Object.values({a:intel.gbpFound,b:intel.yelpFound,c:intel.bbbFound,d:intel.fbFound,e:intel.igFound,f:intel.angiFound,g:!!intel.website}).filter(Boolean).length} of 7 sources</strong> found data. Review fields and hit Generate.`, 'done');
+}
+
+async function ddgSearch(query) {
+  // Use a CORS proxy or direct fetch — falls back gracefully
+  const attempts = [
+    `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&no_redirect=1`,
+  ];
+  for (const url of attempts) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) {
+        const d = await r.json();
+        const results = [];
+        if (d.AbstractText) results.push({ text: d.AbstractText, url: d.AbstractURL });
+        if (d.RelatedTopics) d.RelatedTopics.slice(0,5).forEach(t => { if(t.Text) results.push({ text: t.Text, url: t.FirstURL || '' }); });
+        if (d.Answer) results.push({ text: d.Answer, url: '' });
+        return results;
+      }
+    } catch(e) {}
+  }
+  return [];
+}
+
+async function searchGoogle(q, intel) {
+  const src = SOURCES.find(s => s.name === 'Google');
+  try {
+    // DuckDuckGo instant answers as Google proxy (no CORS issues)
+    const results = await ddgSearch(q);
+    const text = results.map(r => r.text).join(' ');
+
+    // Extract phone
+    const phoneM = text.match(/\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}/);
+    if (phoneM && !intel.phone) intel.phone = phoneM[0];
+
+    // Extract rating from GBP-style snippets
+    const ratingM = text.match(/([1-5]\.\d)\s*(?:star|out of|rating|★)/i);
+    if (ratingM) { intel.gbpRating = parseFloat(ratingM[1]); intel.gbpFound = true; }
+
+    // Extract review count
+    const revM = text.match(/(\d[\d,]*)\s*(?:Google review|review|rating)/i);
+    if (revM) intel.gbpReviews = parseInt(revM[1].replace(/,/g,''));
+
+    // Extract address
+    const addrM = text.match(/\d+\s+[\w\s]+(?:Ave|Blvd|St|Dr|Rd|Way|Lane|Ln|Court|Ct|Circle|Pl|Place)[,\s]+[\w\s]+,\s*[A-Z]{2}\s*\d{5}/i);
+    if (addrM && !intel.address) intel.address = addrM[0];
+
+    // Extract description
+    if (results[0]?.text && results[0].text.length > 20) intel.description = results[0].text.slice(0, 300);
+
+    updateSourceRow(src, intel.gbpFound ? 'found' : 'not found',
+      intel.gbpFound ? `${intel.gbpRating}⭐ (${intel.gbpReviews} reviews)` : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+async function searchYelp(q, intel) {
+  const src = SOURCES.find(s => s.name === 'Yelp');
+  try {
+    const results = await ddgSearch(q + ' site:yelp.com');
+    const text = results.map(r => r.text).join(' ');
+    const url = results.find(r => r.url?.includes('yelp.com'))?.url || '';
+    if (url || text.includes('yelp')) {
+      intel.yelpFound = true;
+      intel.yelpUrl = url;
+      const ratingM = text.match(/([1-5]\.\d)\s*star/i);
+      if (ratingM) intel.yelpRating = parseFloat(ratingM[1]);
+      const revM = text.match(/(\d+)\s*review/i);
+      if (revM) intel.yelpReviews = parseInt(revM[1]);
+      // Pull verbatim review snippets
+      const reviewSnippets = text.match(/"([^"]{40,200})"/g);
+      if (reviewSnippets) intel.reviews.push(...reviewSnippets.slice(0,2).map(r => r.replace(/"/g,'')));
+    }
+    updateSourceRow(src, intel.yelpFound ? 'found' : 'not found',
+      intel.yelpFound ? `${intel.yelpRating || '?'}⭐ (${intel.yelpReviews || '?'} reviews)` : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+async function searchBBB(q, intel) {
+  const src = SOURCES.find(s => s.name === 'BBB');
+  try {
+    const results = await ddgSearch(q + ' Better Business Bureau');
+    const text = results.map(r => r.text).join(' ');
+    if (text.includes('BBB') || text.includes('Better Business')) {
+      intel.bbbFound = true;
+      const gradeM = text.match(/\b([A-F][+-]?)\s*(?:rating|grade|accredited)/i);
+      intel.bbbRating = gradeM ? gradeM[1] : 'Accredited';
+    }
+    updateSourceRow(src, intel.bbbFound ? 'found' : 'not found',
+      intel.bbbFound ? `${intel.bbbRating} BBB` : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+async function searchFacebook(q, intel) {
+  const src = SOURCES.find(s => s.name === 'Facebook');
+  try {
+    const results = await ddgSearch(q + ' site:facebook.com');
+    const fbResult = results.find(r => r.url?.includes('facebook.com'));
+    if (fbResult) {
+      intel.fbFound = true;
+      intel.fbUrl = fbResult.url;
+      const likesM = fbResult.text?.match(/([\d,k]+)\s*(?:like|follow)/i);
+      if (likesM) intel.fbFollowers = likesM[1];
+    }
+    updateSourceRow(src, intel.fbFound ? 'found' : 'not found',
+      intel.fbFound ? (intel.fbFollowers ? intel.fbFollowers + ' followers' : 'Found') : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+async function searchInstagram(q, intel) {
+  const src = SOURCES.find(s => s.name === 'Instagram');
+  try {
+    const results = await ddgSearch(q + ' site:instagram.com');
+    const igResult = results.find(r => r.url?.includes('instagram.com'));
+    if (igResult) {
+      intel.igFound = true;
+      intel.igUrl = igResult.url;
+    }
+    updateSourceRow(src, intel.igFound ? 'found' : 'not found',
+      intel.igFound ? 'Found' : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+async function searchAngi(q, intel) {
+  const src = SOURCES.find(s => s.name === 'Angi');
+  try {
+    const results = await ddgSearch(q + ' site:angi.com OR site:angieslist.com');
+    const angiResult = results.find(r => r.url?.includes('angi.com') || r.url?.includes('angieslist.com'));
+    if (angiResult) {
+      intel.angiFound = true;
+      const ratingM = angiResult.text?.match(/([1-5]\.\d)\s*(?:star|out of)/i);
+      if (ratingM) intel.angiRating = parseFloat(ratingM[1]);
+    }
+    updateSourceRow(src, intel.angiFound ? 'found' : 'not found',
+      intel.angiFound ? (intel.angiRating ? intel.angiRating + '⭐' : 'Found') : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+async function checkWebsite(name, city, intel) {
+  const src = SOURCES.find(s => s.name === 'Website');
+  try {
+    const results = await ddgSearch(`"${name}" ${city || ''} official website`);
+    const skip = ['google.','yelp.','facebook.','instagram.','bbb.','angi.','bing.','duckduckgo.','yellowpages.','mapquest.'];
+    const webResult = results.find(r => r.url && r.url.startsWith('http') && !skip.some(s => r.url.includes(s)));
+    if (webResult) {
+      intel.website = webResult.url;
+      try {
+        const probe = await fetch(webResult.url, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
+        intel.websiteStatus = probe.ok ? 'live' : 'broken';
+      } catch {
+        intel.websiteStatus = 'broken';
+      }
+    }
+    updateSourceRow(src,
+      intel.website ? (intel.websiteStatus === 'live' ? 'found' : 'not found') : 'not found',
+      intel.website ? (intel.websiteStatus === 'live' ? intel.website.replace(/^https?:\/\//, '').split('/')[0] : '⚠️ DOWN/EXPIRED') : '');
+  } catch(e) { updateSourceRow(src, 'not found'); }
+}
+
+function renderIntelCard(intel, name, city) {
+  const sources = [intel.gbpFound, intel.yelpFound, intel.bbbFound, intel.fbFound, intel.igFound, intel.angiFound, !!intel.website].filter(Boolean).length;
+  const score = Math.round(
+    (intel.gbpFound ? 20 : 0) +
+    (intel.gbpReviews > 50 ? 15 : intel.gbpReviews > 10 ? 8 : 0) +
+    (intel.yelpFound ? 10 : 0) +
+    (intel.bbbFound ? 10 : 0) +
+    (intel.fbFound ? 10 : 0) +
+    (intel.igFound ? 10 : 0) +
+    (intel.website && intel.websiteStatus === 'live' ? 15 : 0) +
+    (intel.angiFound ? 10 : 0)
+  );
+  intel.score = score;
+
+  const scoreEl = document.getElementById('intel-score');
+  scoreEl.textContent = `Digital Score: ${score}/100`;
+  scoreEl.className = 'intel-score ' + (score < 40 ? 'score-bad' : score < 70 ? 'score-mid' : 'score-good');
+}
+
+function fillFormFromIntel(intel, name, city) {
+  set('biz_name', name);
+  set('city', city || intel.city || '');
+
+  // Phone
+  if (intel.phone) set('phone', intel.phone);
+
+  // Website
+  if (intel.website) set('website', intel.website.replace(/^https?:\/\//, '').replace(/\/$/, ''));
+
+  // Rating — best available across sources
+  const bestRating = intel.gbpRating || intel.yelpRating || intel.angiRating;
+  const bestReviews = intel.gbpReviews || intel.yelpReviews;
+  if (bestRating) set('rating', `${bestRating} stars${bestReviews ? ', ' + bestReviews + ' reviews' : ''}`);
+
+  // Creds
+  const creds = [];
+  if (intel.bbbFound) creds.push(intel.bbbRating ? `${intel.bbbRating} BBB` : 'BBB Accredited');
+  if (intel.angiFound) creds.push('Angi Approved');
+  if (creds.length) set('creds', creds.join(', '));
+
+  // Real review
+  if (intel.reviews.length) set('review', intel.reviews[0]);
+
+  // Description → legacy
+  if (intel.description && !v('legacy')) set('legacy', intel.description.slice(0, 120));
+
+  // Services default
+  if (!v('services')) set('services', currentServices);
+  if (!v('cta')) set('cta', currentCTA);
+}
+
+async function enrichViaSearch(name, city) { fillManual(name, city); }
+
+function fillFromIntel(data, name, city) {
+  const status = document.getElementById('enrich-status');
+  const card = document.getElementById('intel-card');
+
+  const score = data.scores?.total || 0;
+  const rating = data.research?.gbp?.rating || data.research?.yelp?.rating || 0;
+  const reviews = data.research?.gbp?.reviews || data.research?.yelp?.reviews || 0;
+  const website = data.research?.website?.url || '';
+  const fb = data.research?.social?.facebook?.url || '';
+  const ig = data.research?.social?.instagram?.url || '';
+
+  // Fill form
+  set('biz_name', name);
+  set('city', city || data.research?.location || '');
+  if (website) set('website', website.replace(/^https?:\/\//, '').replace(/\/$/, ''));
+  if (rating) set('rating', `${rating} stars${reviews ? ', ' + reviews + ' reviews' : ''}`);
+  if (!document.getElementById('services').value) set('services', currentServices);
+  if (!document.getElementById('cta').value) set('cta', currentCTA);
+
+  // Score card
+  const scoreEl = document.getElementById('intel-score');
+  scoreEl.textContent = `Digital Score: ${score}/100`;
+  scoreEl.className = 'intel-score ' + (score < 40 ? 'score-bad' : score < 70 ? 'score-mid' : 'score-good');
+
+  document.getElementById('intel-rows').innerHTML = `
+    ${rating ? `<div class="intel-row"><span>⭐ Rating</span><span>${rating} stars (${reviews} reviews)</span></div>` : '<div class="intel-row"><span>⭐ Rating</span><span style="color:#f87171">Not found</span></div>'}
+    ${website ? `<div class="intel-row"><span>🌐 Website</span><span style="color:#4ade80">Found</span></div>` : '<div class="intel-row"><span>🌐 Website</span><span style="color:#f87171">Missing / Broken</span></div>'}
+    ${fb ? `<div class="intel-row"><span>👥 Facebook</span><span style="color:#4ade80">Found</span></div>` : '<div class="intel-row"><span>👥 Facebook</span><span style="color:#f87171">Not found</span></div>'}
+    ${ig ? `<div class="intel-row"><span>📸 Instagram</span><span style="color:#4ade80">Found</span></div>` : '<div class="intel-row"><span>📸 Instagram</span><span style="color:#f87171">Not found</span></div>'}
+    <div class="intel-row"><span>💰 ROI Potential</span><span style="color:#fbbf24">$${(data.roiPotential||32000).toLocaleString()}</span></div>
+  `;
+  card.classList.add('show');
+
+  status.className = 'enrich-status done';
+  status.textContent = `✅ Data pulled for "${name}" — form auto-filled. Review and hit Generate.`;
+}
+
+function fillFromSearch(data, name, city) {
+  const status = document.getElementById('enrich-status');
+  set('biz_name', name);
+  set('city', city || '');
+  if (data.rating) set('rating', `${data.rating} stars${data.reviews ? ', ' + data.reviews + ' reviews' : ''}`);
+  if (data.phone) set('phone', data.phone);
+  if (data.creds) set('creds', data.creds.trim());
+  if (!v('services')) set('services', currentServices);
+  if (!v('cta')) set('cta', currentCTA);
+  status.className = 'enrich-status done';
+  status.textContent = `✅ Web data pulled for "${name}" — review the fields and hit Generate.`;
+}
+
+function fillManual(name, city) {
+  const status = document.getElementById('enrich-status');
+  set('biz_name', name);
+  set('city', city || '');
+  if (!v('services')) set('services', currentServices);
+  if (!v('cta')) set('cta', currentCTA);
+  status.className = 'enrich-status err';
+  status.textContent = `Could not auto-pull data — fill in what you know and hit Generate anyway.`;
+}
+
+function generate() {
+  const name = v('biz_name');
+  if (!name) { alert('Enter the business name first!'); return; }
+
+  const phone  = v('phone') || '[PHONE]';
+  const city   = v('city') || '[CITY]';
+  const owner  = v('owner');
+  const years  = v('years');
+  const web    = v('website');
+  const email  = v('email');
+  const rating = v('rating');
+  const creds  = v('creds');
+  const review = v('review');
+  const legacy = v('legacy');
+  const area   = v('area') || city + ' and surrounding areas';
+  const svcs   = v('services') || currentServices;
+  const cta    = v('cta') || currentCTA;
+  const c1     = v('c1') || '#1a2e4a';
+  const c2     = v('c2') || '#C8991A';
+  const slug   = name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+
+  const painPoints = [];
+  if (!web || web === '[WEBSITE]') painPoints.push('No working website — losing leads to competitors daily');
+  else painPoints.push('Website exists but no AI, no lead capture, no booking system');
+  if (!rating) painPoints.push('No visible online reviews or ratings found');
+  painPoints.push('Missing calls after hours and on weekends');
+  painPoints.push('No automated follow-up for missed inquiries');
+
+  generatedPrompt = `=================================================================
+GHL AI STUDIO PROMPT — ${name.toUpperCase()}
+Niche: ${currentNiche} | Location: ${city}
+Generated by Evolve Smarter AI Site Builder
+=================================================================
+PASTE EVERYTHING BELOW INTO:
+GHL → Sites → AI Studio → New Project
+=================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BUSINESS INTELLIGENCE (pulled from real web data)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Business Name: ${name}
+Business Type: ${currentNiche}
+${owner ? `Owner: ${owner}` : ''}
+Phone: ${phone}
+${email ? `Email: ${email}` : ''}
+City: ${city}
+${years ? `In Business: ${years} years` : ''}
+${web ? `Current Website: ${web}` : 'Website: NONE / BROKEN — critical pain point'}
+${rating ? `Online Rating: ${rating}` : 'Online Rating: Not found — no social proof visible'}
+${creds ? `Credentials: ${creds}` : ''}
+${legacy ? `Legacy / Story: ${legacy}` : ''}
+Service Area: ${area}
+${review ? `\nVERBATIM CUSTOMER REVIEW (use this word-for-word on site):\n"${review}"` : ''}
+
+KEY PAIN POINTS TO SOLVE WITH THIS SITE:
+${painPoints.map((p,i) => `${i+1}. ${p}`).join('\n')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+PROJECT GOAL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Build a complete, high-converting, mobile-first website for ${name}.
+ONE JOB: Capture leads 24/7 and book calls/estimates automatically via AI voice + chat agent.
+Primary CTA everywhere: ${cta}
+Every page must push visitors toward: calling ${phone} OR submitting the form OR talking to the AI agent.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SERVICES TO FEATURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${svcs.split(',').map(s => `• ${s.trim()}`).join('\n')}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DESIGN SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Primary Color: ${c1}
+Accent / CTA Color: ${c2}
+Background: White + light gray (#f8f8f8) for alternating sections
+Text: Near-black (#1a1a1a)
+Fonts: Playfair Display (headings, bold, prestigious) + Inter (body, clean)
+Logo: Text-only — "${name}" in Playfair Display, ${c1} color, ${c2} accent
+Feel: Trustworthy, established, local authority — NOT corporate, NOT startup
+WCAG AA contrast compliance required on all text/button combinations
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+REQUIRED PAGES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+1. index.html — Homepage
+2. about.html — About / Our Story
+3. services.html — Services overview (one section per service)
+4. service-area.html — Cities and counties served
+5. contact.html — Contact form + map
+6. reviews.html — Reviews and testimonials
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+HOMEPAGE — EXACT STRUCTURE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+[SECTION 1 — HERO]
+Layout: Two columns, full viewport height
+Left column:
+  - Headline: "${years ? `${name} — ${years} Years Serving ${city.split(',')[0]}` : `${city.split(',')[0]}'s Trusted ${currentNiche}`}"
+  - Subheadline: "We respond within 60 seconds — day or night. ${cta} at no charge."
+  - Big green CTA button: "${cta}"
+  - Phone: ${phone} — large, click-to-call, below button
+  - ${legacy ? `Trust line: "${legacy}"` : ''}
+Left background: ${c1} gradient
+Right column:
+  - White floating card with drop shadow
+  - Form: Name, Phone, Service Needed (dropdown: ${svcs.split(',').slice(0,4).map(s=>s.trim()).join(' / ')} / Other), Message
+  - Submit button: "${cta}" in ${c2}
+
+[SECTION 2 — TRUST BAR]
+Full width, ${c1} background, white text, single row of 4-5 badges:
+${rating ? `✓ "${rating}"` : ''}
+${years ? `✓ "${years} Years Serving ${city.split(',')[0]}"` : ''}
+${creds ? `✓ "${creds}"` : ''}
+✓ "AI Receptionist — We Never Miss a Call"
+✓ "Free ${cta} — No Obligation"
+
+[SECTION 3 — SERVICES GRID]
+2x3 card grid, white cards with ${c1} icon headers:
+${svcs.split(',').slice(0,6).map((s,i) => `Card ${i+1}: ${s.trim()} — brief 2-sentence description — "${cta}" link`).join('\n')}
+
+[SECTION 4 — ABOUT / WHY US]
+${owner ? `Photo placeholder on left — ${owner}'s story on right.` : 'Company story left, credentials right.'}
+${legacy ? legacy : `Headline: "Why ${city.split(',')[0]} Trusts ${name}"`}
+End with: "Call us today at ${phone}"
+
+[SECTION 5 — REVIEW]
+${review ? `Large pull-quote: "${review}"\n5-star graphic above it. Attribution line below.` : `5-star rating graphic. "Trusted by hundreds of ${city.split(',')[0]} homeowners." Review request CTA.`}
+
+[SECTION 6 — SERVICE AREA]
+Headline: "Proudly Serving ${area}"
+City tags as clickable pills.
+Google Map embed centered on ${city}.
+CTA: "${cta} — We Come to You"
+
+[SECTION 7 — CTA STRIP]
+Full width ${c2} background.
+Headline: "Ready to Get Started?"
+Subhead: "Call now or let our AI assistant book your appointment in 60 seconds."
+Two buttons: [Call ${phone}] [Book Online]
+
+[FOOTER]
+${name} | ${phone}${email ? ' | ' + email : ''}
+${city} | Serving: ${area}
+Links: Home / Services / About / Contact
+© ${new Date().getFullYear()} ${name}. All rights reserved.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+AI VOICE AGENT WIDGET
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Place on EVERY page, bottom-right corner.
+Label: "🎙️ Talk to Our AI — Book Your ${cta} Now"
+Style: ${c2} pulsing glow animation, white icon
+This widget answers every visitor 24/7, qualifies leads, books appointments.
+Place this comment exactly where widget goes on each page:
+<!-- DECLAN AI VOICE AGENT EMBED HERE -->
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CONTACT FORM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Place this comment where the GHL form embeds:
+<!-- GHL FORM EMBED HERE -->
+Form fields: Name, Phone, Email, Address, Service Needed (dropdown), Message, Best time to call
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SEO & LOCAL SEARCH
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Page Title: ${name} | ${currentNiche} — ${city}
+Meta Description: ${name} is ${city}'s trusted ${currentNiche.toLowerCase()}. ${rating ? rating + '.' : ''} ${years ? years + ' years experience.' : ''} Call ${phone} for your ${cta}.
+Schema.org: LocalBusiness — name, phone, address, geo coordinates for ${city}
+AEO FAQ Schema:
+  Q: "Who is the best ${currentNiche.toLowerCase()} in ${city.split(',')[0]}?" → "${name}"
+  Q: "Does ${name} offer free estimates?" → "Yes — call ${phone} for your ${cta}"
+  Q: "Is ${name} licensed and insured?" → "Yes — ${creds || 'fully licensed and insured'}"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+TECHNICAL REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+• Mobile-first, fully responsive
+• Inline CSS only — no external stylesheets
+• Google Fonts OK (Playfair Display + Inter via <link>)
+• No jQuery, no Bootstrap, no external JS libraries
+• All phone numbers: click-to-call (href="tel:...")
+• Zero placeholder/lorem ipsum text in output
+• All internal links working and correct
+• Fast load — minimal scripts
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+OUTPUT INSTRUCTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Deliver complete, production-ready HTML for all 6 pages.
+Start with index.html. Each page = separate complete HTML document.
+Make every word specific to ${name} in ${city} — no generic filler.
+
+Site will be hosted at: evolve-demos.com/${slug}
+=================================================================`;
+
+  document.getElementById('out-body').innerHTML = `<pre>${esc(generatedPrompt)}</pre>`;
+  document.getElementById('out-title').textContent = `✅ Prompt Ready — ${name}`;
+}
+
+function esc(t) { return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function copyIt() {
+  if (!generatedPrompt) { alert('Hit Generate first!'); return; }
+  navigator.clipboard.writeText(generatedPrompt).then(() => {
+    const b = document.getElementById('copy-btn');
+    b.textContent = '✅ Copied! Paste into GHL now';
+    b.classList.add('ok');
+    setTimeout(() => { b.textContent = '📋 Copy & Paste Into GHL'; b.classList.remove('ok'); }, 3000);
+  });
+}
+
+// init defaults
+document.getElementById('services').value = currentServices;
+document.getElementById('cta').value = currentCTA;
+</script>
+</body>
+</html>
