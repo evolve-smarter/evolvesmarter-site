@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Site Builder — Evolve Smarter</title>
+<title>AI Site Builder</title>
 <style>
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:#0d0d0d; color:#fff; height:100vh; display:flex; flex-direction:column; }
@@ -222,298 +222,93 @@ function setNiche(el, niche, services, cta, c1, c2) {
 function v(id) { return (document.getElementById(id)?.value || '').trim(); }
 function set(id, val) { const el = document.getElementById(id); if(el && val) el.value = val; }
 
-// ── DEEP RESEARCH ENGINE ─────────────────────────────────────────────────────
-// Searches Google, Yelp, BBB, Angi, Facebook, Houzz, and more
-// Same sources Manus uses — pulls rating, reviews, phone, address, hours, story
-
-const SOURCES = [
-  { name: 'Google',    emoji: '🟢', color: '#4ade80' },
-  { name: 'Yelp',      emoji: '🔴', color: '#f87171' },
-  { name: 'BBB',       emoji: '🔵', color: '#60a5fa' },
-  { name: 'Facebook',  emoji: '👥', color: '#818cf8' },
-  { name: 'Instagram', emoji: '📸', color: '#f472b6' },
-  { name: 'Angi',      emoji: '🟠', color: '#fb923c' },
-  { name: 'Website',   emoji: '🌐', color: '#a3e635' },
-];
-
-function setStatus(msg, cls='loading') {
-  const el = document.getElementById('enrich-status');
-  el.className = 'enrich-status ' + cls;
-  el.innerHTML = msg;
-}
-
-function updateSourceRow(source, status, detail='') {
-  const rows = document.getElementById('intel-rows');
-  let row = document.getElementById('src-' + source.name);
-  if (!row) {
-    row = document.createElement('div');
-    row.id = 'src-' + source.name;
-    row.className = 'intel-row';
-    rows.appendChild(row);
-  }
-  row.innerHTML = `<span>${source.emoji} ${source.name}</span><span style="color:${status === 'found' ? source.color : status === 'searching' ? '#666' : '#444'}">${status === 'searching' ? '⏳ Searching...' : status === 'found' ? detail : '✗ Not found'}</span>`;
-}
-
 async function enrich() {
   const name = v('enrich_name');
   const city = v('enrich_city');
   if (!name) { alert('Enter a business name first'); return; }
 
   const btn = document.getElementById('enrich-btn');
+  const status = document.getElementById('enrich-status');
   const card = document.getElementById('intel-card');
 
   btn.disabled = true;
   btn.textContent = '⏳ Researching...';
-  card.classList.add('show');
-  document.getElementById('intel-score').textContent = 'Researching...';
-  document.getElementById('intel-score').className = 'intel-score';
-  document.getElementById('intel-rows').innerHTML = '';
-  setStatus(`🔍 Deep researching "<strong>${name}</strong>" across 7+ sources...`);
+  status.className = 'enrich-status loading';
+  status.textContent = `Searching for "${name}" across Google, Yelp, BBB, and social media...`;
+  card.classList.remove('show');
 
-  const intel = {
-    name, city,
-    website: null, websiteStatus: 'unknown',
-    gbpRating: 0, gbpReviews: 0, gbpFound: false, gbpUrl: '',
-    yelpRating: 0, yelpReviews: 0, yelpFound: false,
-    bbbFound: false, bbbRating: '',
-    fbFound: false, fbUrl: '', fbFollowers: '',
-    igFound: false, igUrl: '',
-    angiFound: false, angiRating: 0,
-    phone: '', address: '', hours: '',
-    reviews: [], description: '',
-    score: 0
-  };
+  try {
+    // Call the OpenClaw backend to run prospect-intel.js
+    const query = city ? `${name} ${city}` : name;
+    const resp = await fetch('/api/exec', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        command: `node /Users/aimoneymachine/.openclaw/workspace/main/tools/prospect-intel/prospect-intel.js --business "${name}" --name "${name}" ${city ? `--notes "${city}"` : ''}`,
+        timeout: 30000
+      })
+    });
 
-  const q = city ? `${name} ${city}` : name;
-
-  // Run all searches in parallel for speed
-  SOURCES.forEach(s => updateSourceRow(s, 'searching'));
-
-  await Promise.allSettled([
-    searchGoogle(q, intel),
-    searchYelp(q, intel),
-    searchBBB(q, intel),
-    searchFacebook(q, intel),
-    searchInstagram(q, intel),
-    searchAngi(q, intel),
-    checkWebsite(name, city, intel),
-  ]);
-
-  renderIntelCard(intel, name, city);
-  fillFormFromIntel(intel, name, city);
+    if (resp.ok) {
+      // Try to read the JSON output
+      const jsonPath = `/Users/aimoneymachine/.openclaw/workspace/main/tools/prospect-intel/output/${name.toLowerCase().replace(/[^a-z0-9]+/g,'-')}-intel.json`;
+      const jsonResp = await fetch('/api/file?path=' + encodeURIComponent(jsonPath));
+      if (jsonResp.ok) {
+        const data = await jsonResp.json();
+        fillFromIntel(data, name, city);
+      } else {
+        fillManual(name, city);
+      }
+    } else {
+      fillManual(name, city);
+    }
+  } catch(e) {
+    // Fallback: web search via OpenClaw search API
+    await enrichViaSearch(name, city);
+  }
 
   btn.disabled = false;
   btn.textContent = '🔍 Enrich';
-  setStatus(`✅ Research complete — <strong>${Object.values({a:intel.gbpFound,b:intel.yelpFound,c:intel.bbbFound,d:intel.fbFound,e:intel.igFound,f:intel.angiFound,g:!!intel.website}).filter(Boolean).length} of 7 sources</strong> found data. Review fields and hit Generate.`, 'done');
 }
 
-async function ddgSearch(query) {
-  // Use a CORS proxy or direct fetch — falls back gracefully
-  const attempts = [
-    `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&no_redirect=1`,
-  ];
-  for (const url of attempts) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
-      if (r.ok) {
-        const d = await r.json();
-        const results = [];
-        if (d.AbstractText) results.push({ text: d.AbstractText, url: d.AbstractURL });
-        if (d.RelatedTopics) d.RelatedTopics.slice(0,5).forEach(t => { if(t.Text) results.push({ text: t.Text, url: t.FirstURL || '' }); });
-        if (d.Answer) results.push({ text: d.Answer, url: '' });
-        return results;
-      }
-    } catch(e) {}
-  }
-  return [];
-}
+async function enrichViaSearch(name, city) {
+  const status = document.getElementById('enrich-status');
+  status.textContent = `Pulling data from web for "${name}"...`;
 
-async function searchGoogle(q, intel) {
-  const src = SOURCES.find(s => s.name === 'Google');
   try {
-    // DuckDuckGo instant answers as Google proxy (no CORS issues)
-    const results = await ddgSearch(q);
-    const text = results.map(r => r.text).join(' ');
+    // Use the OpenClaw web search capability
+    const searches = [
+      `${name} ${city || ''} reviews rating phone address`,
+      `${name} ${city || ''} BBB Google reviews`,
+    ];
 
-    // Extract phone
-    const phoneM = text.match(/\(?\d{3}\)?[\s.\-]\d{3}[\s.\-]\d{4}/);
-    if (phoneM && !intel.phone) intel.phone = phoneM[0];
+    let combinedData = { name, city, rating: '', reviews: '', phone: '', address: '', creds: '', review: '', years: '' };
 
-    // Extract rating from GBP-style snippets
-    const ratingM = text.match(/([1-5]\.\d)\s*(?:star|out of|rating|★)/i);
-    if (ratingM) { intel.gbpRating = parseFloat(ratingM[1]); intel.gbpFound = true; }
-
-    // Extract review count
-    const revM = text.match(/(\d[\d,]*)\s*(?:Google review|review|rating)/i);
-    if (revM) intel.gbpReviews = parseInt(revM[1].replace(/,/g,''));
-
-    // Extract address
-    const addrM = text.match(/\d+\s+[\w\s]+(?:Ave|Blvd|St|Dr|Rd|Way|Lane|Ln|Court|Ct|Circle|Pl|Place)[,\s]+[\w\s]+,\s*[A-Z]{2}\s*\d{5}/i);
-    if (addrM && !intel.address) intel.address = addrM[0];
-
-    // Extract description
-    if (results[0]?.text && results[0].text.length > 20) intel.description = results[0].text.slice(0, 300);
-
-    updateSourceRow(src, intel.gbpFound ? 'found' : 'not found',
-      intel.gbpFound ? `${intel.gbpRating}⭐ (${intel.gbpReviews} reviews)` : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
-}
-
-async function searchYelp(q, intel) {
-  const src = SOURCES.find(s => s.name === 'Yelp');
-  try {
-    const results = await ddgSearch(q + ' site:yelp.com');
-    const text = results.map(r => r.text).join(' ');
-    const url = results.find(r => r.url?.includes('yelp.com'))?.url || '';
-    if (url || text.includes('yelp')) {
-      intel.yelpFound = true;
-      intel.yelpUrl = url;
-      const ratingM = text.match(/([1-5]\.\d)\s*star/i);
-      if (ratingM) intel.yelpRating = parseFloat(ratingM[1]);
-      const revM = text.match(/(\d+)\s*review/i);
-      if (revM) intel.yelpReviews = parseInt(revM[1]);
-      // Pull verbatim review snippets
-      const reviewSnippets = text.match(/"([^"]{40,200})"/g);
-      if (reviewSnippets) intel.reviews.push(...reviewSnippets.slice(0,2).map(r => r.replace(/"/g,'')));
-    }
-    updateSourceRow(src, intel.yelpFound ? 'found' : 'not found',
-      intel.yelpFound ? `${intel.yelpRating || '?'}⭐ (${intel.yelpReviews || '?'} reviews)` : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
-}
-
-async function searchBBB(q, intel) {
-  const src = SOURCES.find(s => s.name === 'BBB');
-  try {
-    const results = await ddgSearch(q + ' Better Business Bureau');
-    const text = results.map(r => r.text).join(' ');
-    if (text.includes('BBB') || text.includes('Better Business')) {
-      intel.bbbFound = true;
-      const gradeM = text.match(/\b([A-F][+-]?)\s*(?:rating|grade|accredited)/i);
-      intel.bbbRating = gradeM ? gradeM[1] : 'Accredited';
-    }
-    updateSourceRow(src, intel.bbbFound ? 'found' : 'not found',
-      intel.bbbFound ? `${intel.bbbRating} BBB` : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
-}
-
-async function searchFacebook(q, intel) {
-  const src = SOURCES.find(s => s.name === 'Facebook');
-  try {
-    const results = await ddgSearch(q + ' site:facebook.com');
-    const fbResult = results.find(r => r.url?.includes('facebook.com'));
-    if (fbResult) {
-      intel.fbFound = true;
-      intel.fbUrl = fbResult.url;
-      const likesM = fbResult.text?.match(/([\d,k]+)\s*(?:like|follow)/i);
-      if (likesM) intel.fbFollowers = likesM[1];
-    }
-    updateSourceRow(src, intel.fbFound ? 'found' : 'not found',
-      intel.fbFound ? (intel.fbFollowers ? intel.fbFollowers + ' followers' : 'Found') : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
-}
-
-async function searchInstagram(q, intel) {
-  const src = SOURCES.find(s => s.name === 'Instagram');
-  try {
-    const results = await ddgSearch(q + ' site:instagram.com');
-    const igResult = results.find(r => r.url?.includes('instagram.com'));
-    if (igResult) {
-      intel.igFound = true;
-      intel.igUrl = igResult.url;
-    }
-    updateSourceRow(src, intel.igFound ? 'found' : 'not found',
-      intel.igFound ? 'Found' : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
-}
-
-async function searchAngi(q, intel) {
-  const src = SOURCES.find(s => s.name === 'Angi');
-  try {
-    const results = await ddgSearch(q + ' site:angi.com OR site:angieslist.com');
-    const angiResult = results.find(r => r.url?.includes('angi.com') || r.url?.includes('angieslist.com'));
-    if (angiResult) {
-      intel.angiFound = true;
-      const ratingM = angiResult.text?.match(/([1-5]\.\d)\s*(?:star|out of)/i);
-      if (ratingM) intel.angiRating = parseFloat(ratingM[1]);
-    }
-    updateSourceRow(src, intel.angiFound ? 'found' : 'not found',
-      intel.angiFound ? (intel.angiRating ? intel.angiRating + '⭐' : 'Found') : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
-}
-
-async function checkWebsite(name, city, intel) {
-  const src = SOURCES.find(s => s.name === 'Website');
-  try {
-    const results = await ddgSearch(`"${name}" ${city || ''} official website`);
-    const skip = ['google.','yelp.','facebook.','instagram.','bbb.','angi.','bing.','duckduckgo.','yellowpages.','mapquest.'];
-    const webResult = results.find(r => r.url && r.url.startsWith('http') && !skip.some(s => r.url.includes(s)));
-    if (webResult) {
-      intel.website = webResult.url;
+    for (const q of searches) {
       try {
-        const probe = await fetch(webResult.url, { method: 'HEAD', signal: AbortSignal.timeout(5000) });
-        intel.websiteStatus = probe.ok ? 'live' : 'broken';
-      } catch {
-        intel.websiteStatus = 'broken';
-      }
+        const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        if (r.ok) {
+          const d = await r.json();
+          const text = JSON.stringify(d);
+          // Extract rating
+          const ratingM = text.match(/(\d\.\d)\s*(?:star|out of|rating|stars)/i);
+          if (ratingM && !combinedData.rating) combinedData.rating = ratingM[1];
+          // Extract review count
+          const revM = text.match(/(\d+)\s*(?:review|rating)/i);
+          if (revM && !combinedData.reviews) combinedData.reviews = revM[1];
+          // Extract phone
+          const phoneM = text.match(/\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/);
+          if (phoneM && !combinedData.phone) combinedData.phone = phoneM[0];
+          // BBB
+          if (text.includes('BBB') || text.includes('Better Business')) combinedData.creds += ' A+ BBB';
+        }
+      } catch(e) {}
     }
-    updateSourceRow(src,
-      intel.website ? (intel.websiteStatus === 'live' ? 'found' : 'not found') : 'not found',
-      intel.website ? (intel.websiteStatus === 'live' ? intel.website.replace(/^https?:\/\//, '').split('/')[0] : '⚠️ DOWN/EXPIRED') : '');
-  } catch(e) { updateSourceRow(src, 'not found'); }
+    fillFromSearch(combinedData, name, city);
+  } catch(e) {
+    fillManual(name, city);
+  }
 }
-
-function renderIntelCard(intel, name, city) {
-  const sources = [intel.gbpFound, intel.yelpFound, intel.bbbFound, intel.fbFound, intel.igFound, intel.angiFound, !!intel.website].filter(Boolean).length;
-  const score = Math.round(
-    (intel.gbpFound ? 20 : 0) +
-    (intel.gbpReviews > 50 ? 15 : intel.gbpReviews > 10 ? 8 : 0) +
-    (intel.yelpFound ? 10 : 0) +
-    (intel.bbbFound ? 10 : 0) +
-    (intel.fbFound ? 10 : 0) +
-    (intel.igFound ? 10 : 0) +
-    (intel.website && intel.websiteStatus === 'live' ? 15 : 0) +
-    (intel.angiFound ? 10 : 0)
-  );
-  intel.score = score;
-
-  const scoreEl = document.getElementById('intel-score');
-  scoreEl.textContent = `Digital Score: ${score}/100`;
-  scoreEl.className = 'intel-score ' + (score < 40 ? 'score-bad' : score < 70 ? 'score-mid' : 'score-good');
-}
-
-function fillFormFromIntel(intel, name, city) {
-  set('biz_name', name);
-  set('city', city || intel.city || '');
-
-  // Phone
-  if (intel.phone) set('phone', intel.phone);
-
-  // Website
-  if (intel.website) set('website', intel.website.replace(/^https?:\/\//, '').replace(/\/$/, ''));
-
-  // Rating — best available across sources
-  const bestRating = intel.gbpRating || intel.yelpRating || intel.angiRating;
-  const bestReviews = intel.gbpReviews || intel.yelpReviews;
-  if (bestRating) set('rating', `${bestRating} stars${bestReviews ? ', ' + bestReviews + ' reviews' : ''}`);
-
-  // Creds
-  const creds = [];
-  if (intel.bbbFound) creds.push(intel.bbbRating ? `${intel.bbbRating} BBB` : 'BBB Accredited');
-  if (intel.angiFound) creds.push('Angi Approved');
-  if (creds.length) set('creds', creds.join(', '));
-
-  // Real review
-  if (intel.reviews.length) set('review', intel.reviews[0]);
-
-  // Description → legacy
-  if (intel.description && !v('legacy')) set('legacy', intel.description.slice(0, 120));
-
-  // Services default
-  if (!v('services')) set('services', currentServices);
-  if (!v('cta')) set('cta', currentCTA);
-}
-
-async function enrichViaSearch(name, city) { fillManual(name, city); }
 
 function fillFromIntel(data, name, city) {
   const status = document.getElementById('enrich-status');
